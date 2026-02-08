@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mechanical Voicenote Player</title>
+    <style>
+        :root {
+            --bg-color: #fdf6e3;
+            --accent: #ff8fa3;
+            --accent-soft: #ffb3c1;
+            --case-color: #ffffff;
+            --trim-color: #95d5b2; 
+            --text-color: #5d576b;
+        }
+
+        body {
+            font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px;
+            margin: 0;
+            color: var(--text-color);
+        }
+
+        /* --- THE PLAYER --- */
+        #player-container {
+            width: 320px;
+            height: 540px;
+            background: var(--case-color);
+            border-radius: 50px;
+            box-shadow: 0 20px 0px #e6e0d0, 0 30px 50px rgba(0,0,0,0.08);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 25px;
+            position: relative;
+            border: 12px solid var(--trim-color);
+        }
+
+        #secret-trigger {
+            position: absolute;
+            top: 20px;
+            color: var(--trim-color);
+            letter-spacing: 5px;
+            font-size: 20px;
+            cursor: pointer;
+            user-select: none;
+            padding: 10px;
+            z-index: 10;
+        }
+
+        #image-display {
+            width: 260px;
+            height: 260px;
+            background: #fff5f7;
+            border-radius: 30px;
+            margin-top: 35px;
+            background-size: cover;
+            background-position: center;
+            border: 4px solid #f0f0f0;
+            box-shadow: inset 0 5px 15px rgba(0,0,0,0.05);
+            transition: background-image 0.4s ease-in-out;
+        }
+
+        #waveform {
+            width: 85%;
+            height: 12px;
+            background: #eee;
+            margin-top: 40px;
+            border-radius: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #progress-bar {
+            width: 0%;
+            height: 100%;
+            background: var(--accent);
+            border-radius: 10px;
+            box-shadow: 0 0 10px var(--accent-soft);
+        }
+
+        /* --- THE CRANK HANDLE --- */
+        #crank-area {
+            width: 140px;
+            height: 140px;
+            position: relative;
+            margin-top: 25px;
+            touch-action: none;
+            background: #fafafa;
+            border-radius: 50%;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        #handle {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            transform-origin: center;
+            cursor: grab;
+        }
+
+        #handle:active { cursor: grabbing; }
+
+        .handle-visual {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 80px;
+            height: 16px;
+            background: #d1d1d1;
+            transform: translateY(-50%);
+            border-radius: 20px;
+            box-shadow: 0 4px 0 #bbb;
+        }
+
+        .knob-visual {
+            position: absolute;
+            right: -15px;
+            top: -17px;
+            width: 50px;
+            height: 50px;
+            background: white;
+            border-radius: 50%;
+            border: 6px solid var(--trim-color);
+            box-shadow: 0 6px 0 var(--trim-color), 0 10px 15px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .knob-visual::after {
+            content: "";
+            width: 10px;
+            height: 10px;
+            background: var(--accent);
+            border-radius: 50%;
+        }
+
+        .instruction-text {
+            font-size: 13px;
+            color: #aaa;
+            margin-top: 15px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        #creator-panel {
+            display: none;
+            margin-top: 40px;
+            width: 320px;
+            padding: 25px;
+            background: #fff;
+            border-radius: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            border: 1px solid #eee;
+        }
+
+        h3 { margin-top: 0; font-size: 1rem; color: var(--accent); text-align: center; margin-bottom: 20px; }
+        .input-group { margin-bottom: 20px; }
+        label { display: block; font-size: 0.75rem; margin-bottom: 8px; color: #999; font-weight: bold; text-transform: uppercase; }
+        input[type="file"] { font-size: 0.8rem; width: 100%; color: #666; }
+    </style>
+</head>
+<body>
+
+    <div id="player-container">
+        <div id="secret-trigger">•••</div>
+        <div id="image-display"></div>
+        <div id="waveform"><div id="progress-bar"></div></div>
+        <div id="crank-area">
+            <div id="handle">
+                <div class="handle-visual"><div class="knob-visual"></div></div>
+            </div>
+        </div>
+        <p class="instruction-text">Keep Winding to Play ✨</p>
+    </div>
+
+    <div id="creator-panel">
+        <h3>Design Your Note</h3>
+        <div class="input-group">
+            <label>Voicenote (MP3)</label>
+            <input type="file" id="audio-input" accept="audio/*">
+        </div>
+        <div class="input-group">
+            <label>Memory Images (4-5)</label>
+            <input type="file" id="image-input" accept="image/*" multiple>
+        </div>
+        <button onclick="document.getElementById('creator-panel').style.display='none'" style="width:100%; padding:10px; border:none; border-radius:10px; background:var(--accent); color:white; cursor:pointer;">Close & Save</button>
+    </div>
+
+    <script>
+        const handle = document.getElementById('handle');
+        const audioInput = document.getElementById('audio-input');
+        const imageInput = document.getElementById('image-input');
+        const imgDisplay = document.getElementById('image-display');
+        const progressBar = document.getElementById('progress-bar');
+        const secretTrigger = document.getElementById('secret-trigger');
+        const creatorPanel = document.getElementById('creator-panel');
+
+        let audio = new Audio();
+        let images = [];
+        let currentRotation = 0;
+        let lastAngle = 0;
+        let isDragging = false;
+        let stopTimeout;
+
+        // Secret Access
+        let tapCount = 0;
+        secretTrigger.addEventListener('click', () => {
+            tapCount++;
+            if (tapCount === 4) {
+                if (prompt("Code?") === "200908") creatorPanel.style.display = "block";
+                tapCount = 0;
+            }
+        });
+
+        // UI Update Function
+        function updateUI() {
+            if (!audio.duration) return;
+            
+            // Progress Bar
+            const progress = (audio.currentTime / audio.duration) * 100;
+            progressBar.style.width = progress + "%";
+
+            // Images
+            if (images.length > 0) {
+                const segment = audio.duration / images.length;
+                const index = Math.min(images.length - 1, Math.floor(audio.currentTime / segment));
+                const newImg = `url(${images[index]})`;
+                if (imgDisplay.style.backgroundImage !== newImg) {
+                    imgDisplay.style.backgroundImage = newImg;
+                }
+            }
+        }
+
+        // Smooth Playback Logic
+        function handleCrankMovement(delta) {
+            if (!audio.src || audio.ended) return;
+
+            // Only play if winding clockwise
+            if (delta > 0) {
+                if (audio.paused) audio.play();
+                
+                // Clear the auto-stop timer
+                clearTimeout(stopTimeout);
+                
+                // Set a tiny timer to pause if movement stops (creates smoothness)
+                stopTimeout = setTimeout(() => {
+                    audio.pause();
+                }, 150); 
+            } else {
+                audio.pause();
+            }
+            updateUI();
+        }
+
+        const getAngle = (x, y) => {
+            const rect = handle.parentElement.getBoundingClientRect();
+            return Math.atan2(y - (rect.top + rect.height / 2), x - (rect.left + rect.width / 2));
+        };
+
+        const startDragging = (e) => {
+            isDragging = true;
+            const pos = e.touches ? e.touches[0] : e;
+            lastAngle = getAngle(pos.clientX, pos.clientY);
+        };
+
+        const doDragging = (e) => {
+            if (!isDragging) return;
+            e.preventDefault();
+            const pos = e.touches ? e.touches[0] : e;
+            const currentAngle = getAngle(pos.clientX, pos.clientY);
+            
+            let delta = currentAngle - lastAngle;
+            if (delta > Math.PI) delta -= Math.PI * 2;
+            if (delta < -Math.PI) delta += Math.PI * 2;
+
+            currentRotation += delta;
+            handle.style.transform = `rotate(${currentRotation}rad)`;
+            
+            handleCrankMovement(delta);
+            lastAngle = currentAngle;
+        };
+
+        const stopDragging = () => {
+            isDragging = false;
+            audio.pause();
+        };
+
+        // Listeners
+        handle.addEventListener('mousedown', startDragging);
+        window.addEventListener('mousemove', doDragging);
+        window.addEventListener('mouseup', stopDragging);
+        handle.addEventListener('touchstart', startDragging, {passive: false});
+        window.addEventListener('touchmove', doDragging, {passive: false});
+        window.addEventListener('touchend', stopDragging);
+
+        // Continuous UI update while audio plays
+        audio.ontimeupdate = updateUI;
+
+        audioInput.onchange = (e) => {
+            const file = e.target.files[0];
+            if (file) audio.src = URL.createObjectURL(file);
+        };
+
+        imageInput.onchange = (e) => {
+            images = Array.from(e.target.files).map(file => URL.createObjectURL(file));
+            if (images[0]) imgDisplay.style.backgroundImage = `url(${images[0]})`;
+        };
+    </script>
+</body>
+</html>
+
